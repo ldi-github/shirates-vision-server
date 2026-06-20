@@ -4,6 +4,7 @@ import Foundation
 import Vision
 import AppKit
 
+@available(macOS 15.0, *)
 struct ScreenClassifier {
     let input: String
     let mlmodel: String
@@ -15,31 +16,29 @@ struct ScreenClassifier {
         self.input = input
         self.mlmodel = mlmodel!
     }
-    
-    func classifyScreen() throws -> Result {
-        
+
+    func classifyScreen() async throws -> Result {
+
         if(!FileManager.default.fileExists(atPath: input)){
             throw ExecutionError("File not found. (\(input))")
         }
         if(!FileManager.default.fileExists(atPath: mlmodel)){
             throw ExecutionError("File not found. (\(mlmodel))")
         }
-        
-        let compiledUrl = try MLModel.compileModel(at: URL(fileURLWithPath: mlmodel))
+
+        let compiledUrl = try await MLModel.compileModel(at: URL(fileURLWithPath: mlmodel))
         let mlModel = try MLModel(contentsOf: compiledUrl)
-        let coremlModel = try VNCoreMLModel(for: mlModel)
-        let request = VNCoreMLRequest(model: coremlModel)
-        
+        let modelContainer = try CoreMLModelContainer(model: mlModel)
+        let request = CoreMLRequest(model: modelContainer)
+
         let imageUrl = URL(fileURLWithPath: input)
-        let image = CIImage(contentsOf: imageUrl)!
-        
-        let handler = VNImageRequestHandler(ciImage: image, options: [:])
-        try! handler.perform([request])
-        
-        guard let observations = request.results as? [VNClassificationObservation] else {
-            throw ExecutionError("VNClassificationObservation not found.")
+        let ciImage = CIImage(contentsOf: imageUrl)!
+        let cgImage = ciImage.toCGImage()!
+
+        guard let observations = try await request.perform(on: cgImage) as? [ClassificationObservation] else {
+            throw ExecutionError("ClassificationObservation not found.")
         }
-        
+
         let result = Result()
         for o in observations {
             let e = Candidate(identifier: o.identifier, confidence: o.confidence)

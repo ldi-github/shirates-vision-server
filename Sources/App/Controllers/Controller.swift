@@ -40,8 +40,8 @@ struct Controller {
         }
 
         let screenClassifier = try ScreenClassifier(input: inputFile, mlmodel: mlmodel)
-        
-        let classifyResult = try screenClassifier.classifyScreen()
+
+        let classifyResult = try await screenClassifier.classifyScreen()
         
         let result = Result()
         result.baseImageFile = screenClassifier.input
@@ -92,8 +92,8 @@ struct Controller {
             }
 
             let screenClassifier = try ScreenClassifier(input: inputFile, mlmodel: mlmodel)
-            
-            let classifyResult = try screenClassifier.classifyScreen()
+
+            let classifyResult = try await screenClassifier.classifyScreen()
             
             let resultItem = ResultItem()
             resultItem.shardID = shardID
@@ -161,7 +161,7 @@ struct Controller {
         }
         
         let imageClassifier = try ImageClassifier(input: input, mlmodel: mlmodel)
-        let result = try imageClassifier.classifyImage()
+        let result = try await imageClassifier.classifyImage()
         
         let jsonString = try result.toJsonString()
         return jsonString
@@ -191,7 +191,7 @@ struct Controller {
             let mlmodel = classifierDirectory + "/\(shardID)/\(shardID).mlmodel"
             if(FileManager.default.fileExists(atPath: mlmodel)){
                 let imageClassifier = try ImageClassifier(input: input, mlmodel: mlmodel, shardID: shardID)
-                let resultItem = try imageClassifier.classifyImage()
+                let resultItem = try await imageClassifier.classifyImage()
                 result.items.append(resultItem)
             }
         }
